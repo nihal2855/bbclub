@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -76,7 +76,23 @@ export async function POST(request) {
         return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
 
-    revalidatePath("/");
+    try {
+        // Expire only the cached Firestore popup fetch tag immediately
+        revalidateTag("popup", { expire: 0 });
 
-    return NextResponse.json({ revalidated: true });
+        // Purge the cached homepage route so the updated popup renders immediately
+        revalidatePath("/", "page");
+
+        return NextResponse.json({
+            revalidated: true,
+            tag: "popup",
+            path: "/",
+        });
+    } catch (err) {
+        console.error("Failed to revalidate popup cache:", err);
+        return NextResponse.json(
+            { revalidated: false, error: "Failed to revalidate cache." },
+            { status: 500 }
+        );
+    }
 }

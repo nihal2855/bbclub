@@ -80,28 +80,28 @@ function MentorCard({ advisor }) {
             {/* Full-width top brand band */}
             <div
                 aria-hidden="true"
-                className="relative h-28 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0d4a85] to-[#072b4f] sm:h-32"
+                className="relative h-20 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0d4a85] to-[#072b4f] sm:h-32"
             >
-                <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full border border-white/10" />
-                <div className="pointer-events-none absolute -left-10 -bottom-12 h-36 w-36 rounded-full border border-white/10" />
+                <div className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full border border-white/10 sm:h-32 sm:w-32" />
+                <div className="pointer-events-none absolute -left-10 -bottom-12 h-28 w-28 rounded-full border border-white/10 sm:h-36 sm:w-36" />
             </div>
 
             {/* Body */}
-            <div className="flex flex-1 flex-col items-center px-6 pb-7 sm:px-8 sm:pb-8">
+            <div className="flex flex-1 flex-col items-center px-3 pb-4 sm:px-8 sm:pb-8">
                 {/* Overlapping circular portrait */}
-                <div className="relative z-10 -mt-[72px] h-36 w-36 shrink-0 overflow-hidden rounded-full border-4 border-white bg-gradient-to-br from-[#0d4a85] to-[#072b4f] ring-1 ring-slate-200 sm:-mt-[88px] sm:h-44 sm:w-44">
+                <div className="relative z-10 -mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-full border-[3px] border-white bg-gradient-to-br from-[#0d4a85] to-[#072b4f] ring-1 ring-slate-200 sm:-mt-[88px] sm:h-44 sm:w-44 sm:border-4">
                     {advisor.photo ? (
                         <Image
                             src={advisor.photo}
                             alt={advisor.name || "Advisor"}
                             fill
-                            sizes="(min-width: 640px) 176px, 144px"
+                            sizes="(min-width: 640px) 176px, 96px"
                             className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
                         />
                     ) : (
                         <span
                             aria-hidden="true"
-                            className="flex h-full w-full select-none items-center justify-center text-5xl font-semibold text-white/90 sm:text-6xl"
+                            className="flex h-full w-full select-none items-center justify-center text-3xl font-semibold text-white/90 sm:text-6xl"
                         >
                             {getInitial(advisor.name) || "M"}
                         </span>
@@ -109,23 +109,23 @@ function MentorCard({ advisor }) {
                 </div>
 
                 {advisor.role && (
-                    <span className="mt-5 inline-block rounded-full border border-[#0d4a85]/15 bg-[#0d4a85]/[0.06] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0d4a85]">
+                    <span className="mt-3 inline-block max-w-full break-words rounded-full border border-[#0d4a85]/15 bg-[#0d4a85]/[0.06] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#0d4a85] sm:mt-5 sm:px-3.5 sm:py-1 sm:text-[11px] sm:tracking-[0.14em]">
                         {advisor.role}
                     </span>
                 )}
 
-                <h3 className="mt-3.5 w-full break-words text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                <h3 className="mt-2.5 w-full break-words text-sm font-bold leading-snug tracking-tight text-slate-900 sm:mt-3.5 sm:text-2xl">
                     {advisor.name}
                 </h3>
 
                 {advisor.designation && (
-                    <p className="mt-1 w-full break-words text-sm font-semibold text-[#0d4a85] sm:text-[15px]">
+                    <p className="mt-1 w-full break-words text-xs font-semibold leading-snug text-[#0d4a85] sm:text-[15px]">
                         {advisor.designation}
                     </p>
                 )}
 
                 {advisor.department && (
-                    <p className="mt-0.5 w-full break-words text-sm text-slate-500">
+                    <p className="mt-0.5 w-full break-words text-[11px] leading-snug text-slate-500 sm:text-sm">
                         {advisor.department}
                     </p>
                 )}
@@ -134,26 +134,26 @@ function MentorCard({ advisor }) {
                     <>
                         <span
                             aria-hidden="true"
-                            className="my-5 block h-px w-12 bg-[#0d4a85]/25"
+                            className="my-3 block h-px w-8 bg-[#0d4a85]/25 sm:my-5 sm:w-12"
                         />
-                        <p className="mx-auto max-w-sm break-words text-sm leading-7 text-slate-600">
+                        <p className="mx-auto max-w-sm break-words text-xs leading-5 text-slate-600 sm:text-sm sm:leading-7">
                             {advisor.bio}
                         </p>
                     </>
                 )}
 
                 {safeProfile && (
-                    <div className="mt-auto w-full pt-7">
-                        <div className="border-t border-slate-100 pt-5">
+                    <div className="mt-auto w-full pt-4 sm:pt-7">
+                        <div className="border-t border-slate-100 pt-3 sm:pt-5">
                             <a
                                 href={safeProfile}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="group/btn inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#0d4a85] px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#093866] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d4a85] focus-visible:ring-offset-2"
+                                className="group/btn inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#0d4a85] px-3.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#093866] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d4a85] focus-visible:ring-offset-2 sm:h-10 sm:gap-2 sm:px-6 sm:text-sm"
                             >
                                 <span>View Profile</span>
                                 <ArrowUpRight
-                                    className="h-4 w-4 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 motion-reduce:transform-none"
+                                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 sm:h-4 sm:w-4 motion-reduce:transform-none"
                                     aria-hidden="true"
                                 />
                                 <span className="sr-only">
@@ -184,8 +184,8 @@ export default async function ExecutiveMentor() {
         count === 1
             ? "w-full"
             : count === 2 || count === 4
-                ? "w-full md:w-[calc(50%-0.75rem)]"
-                : "w-full md:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]";
+                ? "w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.75rem)]"
+                : "w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]";
 
     return (
         <section
@@ -214,7 +214,7 @@ export default async function ExecutiveMentor() {
                     </p>
                 ) : (
                     <ul
-                        className={`mx-auto mt-12 flex flex-wrap justify-center gap-6 ${listWrapClass}`}
+                        className={`mx-auto mt-12 flex flex-wrap justify-center gap-3 sm:gap-6 ${listWrapClass}`}
                     >
                         {executiveMentors.map((advisor, index) => (
                             <li

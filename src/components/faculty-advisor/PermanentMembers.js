@@ -79,13 +79,13 @@ function MemberCard({ member }) {
                     src={member.photo}
                     alt={member.name || "Permanent Member"}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    sizes="(max-width: 1024px) 50vw, 25vw"
                     className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
                 />
             ) : (
                 <span
                     aria-hidden="true"
-                    className="absolute inset-0 flex select-none items-center justify-center text-8xl font-semibold text-white/25"
+                    className="absolute inset-0 flex select-none items-center justify-center text-6xl font-semibold text-white/25 sm:text-8xl"
                 >
                     {getInitial(member.name) || "M"}
                 </span>
@@ -104,28 +104,30 @@ function MemberCard({ member }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${member.name} profile (opens in a new tab)`}
-                    className="absolute right-3.5 top-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors duration-200 hover:bg-white hover:text-[#0d4a85] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d4a85]"
+                    className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors duration-200 hover:bg-white hover:text-[#0d4a85] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d4a85] sm:right-3.5 sm:top-3.5 sm:h-10 sm:w-10"
                 >
-                    <span aria-hidden="true" className="text-xl">
+                    <span aria-hidden="true" className="text-base sm:text-xl">
                         ↗
                     </span>
                 </a>
             )}
 
             {/* Member Information */}
-            <div className="absolute inset-x-0 bottom-0 p-5">
-                <h3 className="break-words text-base font-semibold tracking-tight">
+            <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
+                <h3 className="break-words text-sm font-semibold leading-snug tracking-tight sm:text-base">
                     {member.name}
                 </h3>
 
                 {member.designation && (
-                    <p className="mt-1 break-words text-sm font-medium text-sky-200">
+                    <p className="mt-0.5 break-words text-xs font-medium leading-snug text-sky-200 sm:mt-1 sm:text-sm">
                         {member.designation}
                     </p>
                 )}
 
                 {member.ec && (
-                    <p className="break-words text-sm text-white/70">{member.ec}</p>
+                    <p className="mt-0.5 break-words text-[11px] leading-snug text-white/70 sm:mt-0 sm:text-sm sm:leading-normal">
+                        {member.ec}
+                    </p>
                 )}
             </div>
         </article>
@@ -169,7 +171,7 @@ export default async function PermanentMembers({ headingAs = "h2" }) {
                         Permanent members will be updated soon.
                     </p>
                 ) : (
-                    <ul className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    <ul className="mt-12 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
                         {permanentMembers.map((member, index) => (
                             <li key={member.id || `${member.name}-${index}`}>
                                 <MemberCard member={member} />

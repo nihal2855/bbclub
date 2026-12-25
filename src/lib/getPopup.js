@@ -45,7 +45,11 @@ export async function getPopup() {
 
     try {
         const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/popup/main`;
-        const res = await fetch(url, { cache: "force-cache" });
+        const res = await fetch(url, {
+            // Cache indefinitely until /api/revalidate-popup clears the tag
+            cache: "force-cache",
+            next: { tags: ["popup"] },
+        });
 
         if (res.status === 404) return EMPTY_POPUP;
         if (!res.ok) {

@@ -3,20 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-    collection,
-    doc,
-    getCountFromServer,
-    getDoc,
-} from "firebase/firestore";
-import {
     Activity,
     AlertCircle,
+    AlertTriangle,
     ArrowRight,
     Award,
     CalendarDays,
+    CheckCircle2,
     ClipboardList,
-    Database,
     ExternalLink,
+    Globe,
     GraduationCap,
     Handshake,
     HardDrive,
@@ -27,7 +23,14 @@ import {
     ShieldCheck,
     UserCircle,
     UsersRound,
+    XCircle,
 } from "lucide-react";
+import {
+    collection,
+    doc,
+    getCountFromServer,
+    getDoc,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/context/AuthContext";
 
@@ -113,10 +116,63 @@ function formatCount(value) {
     return value.toLocaleString("en-US");
 }
 
+function formatMs(ms) {
+    if (typeof ms !== "number" || !Number.isFinite(ms)) return "—";
+    if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`;
+    return `${Math.round(ms)} ms`;
+}
+
 function getBarClass(percent) {
     if (percent >= 90) return "bg-red-500";
     if (percent >= 75) return "bg-amber-500";
     return "bg-[#0d4a85]";
+}
+
+function getHealthBadge(status) {
+    if (status === "healthy") {
+        return {
+            label: "Healthy",
+            className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+            Icon: CheckCircle2,
+        };
+    }
+    if (status === "degraded") {
+        return {
+            label: "Degraded",
+            className: "border-amber-200 bg-amber-50 text-amber-700",
+            Icon: AlertTriangle,
+        };
+    }
+    if (status === "down") {
+        return {
+            label: "Issue",
+            className: "border-red-200 bg-red-50 text-red-700",
+            Icon: XCircle,
+        };
+    }
+    return {
+        label: "Checking",
+        className: "border-slate-200 bg-slate-100 text-slate-600",
+        Icon: Activity,
+    };
+}
+
+function getLatencyClass(ms) {
+    if (typeof ms !== "number" || !Number.isFinite(ms)) return "text-slate-500";
+    if (ms < 600) return "text-emerald-700";
+    if (ms < 1500) return "text-amber-700";
+    return "text-red-600";
+}
+
+function getCacheBadgeClass(cache) {
+    const val = String(cache || "").toUpperCase();
+    if (val === "HIT" || val === "PRERENDER") {
+        return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    }
+    if (val === "STALE" || val === "REVALIDATED") {
+        return "border-amber-200 bg-amber-50 text-amber-700";
+    }
+    return "border-slate-200 bg-white text-slate-600";
 }
 
 function UsageBar({ label, valueText, limitText, value = 0, limit = 1 }) {
@@ -175,6 +231,10 @@ export default function DashboardOverviewPage() {
     const [usage, setUsage] = useState(null);
     const [loadingUsage, setLoadingUsage] = useState(false);
     const [usageError, setUsageError] = useState("");
+
+    const [siteHealth, setSiteHealth] = useState(null);
+    const [loadingHealth, setLoadingHealth] = useState(false);
+    const [healthError, setHealthError] = useState("");
 
     const loadStats = useCallback(async () => {
         if (!canManageContent) {
@@ -241,13 +301,13 @@ export default function DashboardOverviewPage() {
                 );
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    setUsageError(data?.error || "Failed to load cloud usage.");
+                    setUsageError(data?.error || "Failed to load ImageKit usage.");
                     return;
                 }
                 setUsage(data);
             } catch (err) {
                 console.error("Failed to fetch cloud usage:", err);
-                setUsageError("Network error while loading cloud usage.");
+                setUsageError("Network error while loading ImageKit usage.");
             } finally {
                 setLoadingUsage(false);
             }
@@ -255,13 +315,43 @@ export default function DashboardOverviewPage() {
         [hasAdminAccess, user]
     );
 
+    const loadSiteHealth = useCallback(async () => {
+        if (!hasAdminAccess || !user) return;
+        setLoadingHealth(true);
+        setHealthError("");
+        try {
+            const token = await user.getIdToken();
+            const res = await fetch("/api/site-health", {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: "no-store",
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setHealthError(data?.error || "Failed to check site health.");
+                return;
+            }
+            setSiteHealth(data);
+        } catch (err) {
+            console.error("Failed to fetch site health:", err);
+            setHealthError("Network error while checking site health.");
+        } finally {
+            setLoadingHealth(false);
+        }
+    }, [hasAdminAccess, user]);
+
+    const handleRefreshMonitoring = useCallback(() => {
+        loadUsage(true);
+        loadSiteHealth();
+    }, [loadUsage, loadSiteHealth]);
+
     useEffect(() => {
         if (loading || !user || !user.emailVerified) return;
         loadStats();
         if (hasAdminAccess) {
             loadUsage(false);
+            loadSiteHealth();
         }
-    }, [loading, user, hasAdminAccess, loadStats, loadUsage]);
+    }, [loading, user, hasAdminAccess, loadStats, loadUsage, loadSiteHealth]);
 
     const displayName =
         profile?.name || user?.displayName || user?.email?.split("@")[0] || "Member";
@@ -382,7 +472,10 @@ export default function DashboardOverviewPage() {
     ];
 
     const ik = usage?.imagekit;
-    const fs = usage?.firestore;
+    const isMonitoringBusy = loadingUsage || loadingHealth;
+    const healthBadge = getHealthBadge(siteHealth?.overallStatus);
+    const HealthIcon = healthBadge.Icon;
+    const lastUpdatedAt = siteHealth?.checkedAt || usage?.fetchedAt || null;
 
     return (
         <main className="container mx-auto px-4 py-10 sm:px-6">
@@ -430,7 +523,7 @@ export default function DashboardOverviewPage() {
                         <div className="flex items-center gap-2.5">
                             <Activity className="h-5 w-5 text-[#0d4a85]" aria-hidden="true" />
                             <h2 className="text-lg font-bold text-slate-900">
-                                Cloud Usage
+                                Usage &amp; Site Health
                             </h2>
                             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                                 Admin Only
@@ -438,38 +531,30 @@ export default function DashboardOverviewPage() {
                         </div>
 
                         <div className="flex items-center gap-3">
-                            {usage?.fetchedAt && (
+                            {lastUpdatedAt && (
                                 <span className="text-xs text-slate-500">
                                     Updated{" "}
-                                    {new Date(usage.fetchedAt).toLocaleTimeString([], {
+                                    {new Date(lastUpdatedAt).toLocaleTimeString([], {
                                         hour: "2-digit",
                                         minute: "2-digit",
                                     })}
-                                    {usage.cached ? " (cached)" : ""}
                                 </span>
                             )}
                             <button
                                 type="button"
-                                onClick={() => loadUsage(true)}
-                                disabled={loadingUsage}
+                                onClick={handleRefreshMonitoring}
+                                disabled={isMonitoringBusy}
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#0d4a85] hover:text-[#0d4a85] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <RefreshCw
-                                    className={`h-3.5 w-3.5 ${loadingUsage ? "animate-spin" : ""
+                                    className={`h-3.5 w-3.5 ${isMonitoringBusy ? "animate-spin" : ""
                                         }`}
                                     aria-hidden="true"
                                 />
-                                Refresh Usage
+                                Refresh Status
                             </button>
                         </div>
                     </div>
-
-                    {usageError && (
-                        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-                            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>{usageError}</span>
-                        </div>
-                    )}
 
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                         {/* ImageKit Card */}
@@ -523,6 +608,11 @@ export default function DashboardOverviewPage() {
                                         ))}
                                     </div>
                                 </div>
+                            ) : usageError ? (
+                                <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>{usageError}</span>
+                                </div>
                             ) : ik?.error ? (
                                 <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-800">
                                     {ik.error}
@@ -532,14 +622,14 @@ export default function DashboardOverviewPage() {
                                     <UsageBar
                                         label="Bandwidth"
                                         value={ik.bandwidthBytes}
-                                        limit={ik.limits.bandwidthBytes}
+                                        limit={ik.limits?.bandwidthBytes ?? 1}
                                         valueText={formatBytes(ik.bandwidthBytes)}
                                         limitText="20 GB"
                                     />
                                     <UsageBar
                                         label="Media Library Storage"
                                         value={ik.mediaLibraryStorageBytes}
-                                        limit={ik.limits.storageBytes}
+                                        limit={ik.limits?.storageBytes ?? 1}
                                         valueText={formatBytes(ik.mediaLibraryStorageBytes)}
                                         limitText="3 GB"
                                     />
@@ -582,95 +672,161 @@ export default function DashboardOverviewPage() {
                             )}
                         </div>
 
-                        {/* Firebase / Firestore Card */}
+                        {/* Site Health Card */}
                         <div className="rounded-2xl border border-slate-200 bg-white p-5">
                             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
                                 <div className="flex items-center gap-3">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#0d4a85]/15 bg-[#0d4a85]/5 text-[#0d4a85]">
-                                        <Database className="h-5 w-5" aria-hidden="true" />
+                                        <Globe className="h-5 w-5" aria-hidden="true" />
                                     </div>
                                     <div>
                                         <h3 className="text-base font-bold text-slate-900">
-                                            Firebase Firestore
+                                            Site Health
                                         </h3>
-                                        <p className="text-xs text-slate-500">
-                                            {fs?.window || "Last 24 hours (Spark Plan)"}
+                                        <p className="text-xs capitalize text-slate-500">
+                                            {siteHealth
+                                                ? `${siteHealth.environment} environment`
+                                                : "Live routes & connection check"}
                                         </p>
                                     </div>
                                 </div>
 
-                                <a
-                                    href="https://console.firebase.google.com/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0d4a85] hover:underline"
+                                <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${healthBadge.className}`}
                                 >
-                                    Console
-                                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                                </a>
+                                    <HealthIcon className="h-3 w-3" aria-hidden="true" />
+                                    {healthBadge.label}
+                                </span>
                             </div>
 
-                            {loadingUsage && !usage ? (
+                            {loadingHealth && !siteHealth ? (
                                 <div className="mt-4 space-y-4" aria-hidden="true">
-                                    {[0, 1, 2].map((i) => (
-                                        <div key={i} className="space-y-1.5">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <div className="skeleton h-3 w-28 rounded" />
-                                                <div className="skeleton h-3 w-24 rounded" />
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {[0, 1, 2].map((i) => (
+                                            <div
+                                                key={i}
+                                                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+                                            >
+                                                <div className="skeleton h-2.5 w-16 rounded" />
+                                                <div className="skeleton mt-2 h-4 w-12 rounded" />
                                             </div>
-                                            <div className="skeleton h-2 w-full rounded-full" />
-                                        </div>
-                                    ))}
-                                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                                        <div className="skeleton h-3 w-40 rounded" />
-                                        <div className="skeleton h-4 w-12 rounded" />
+                                        ))}
                                     </div>
-                                    <div className="skeleton h-2.5 w-3/4 rounded" />
+                                    <div className="space-y-2">
+                                        {[0, 1, 2, 3].map((i) => (
+                                            <div key={i} className="skeleton h-8 w-full rounded-lg" />
+                                        ))}
+                                    </div>
                                 </div>
-                            ) : fs?.error ? (
-                                <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-800">
-                                    {fs.error}
-                                </p>
-                            ) : fs ? (
+                            ) : healthError ? (
+                                <div className="mt-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>{healthError}</span>
+                                </div>
+                            ) : siteHealth ? (
                                 <div className="mt-4 space-y-4">
-                                    <UsageBar
-                                        label="Document Reads"
-                                        value={fs.reads ?? 0}
-                                        limit={fs.limits.readsPerDay}
-                                        valueText={formatCount(fs.reads)}
-                                        limitText="50K / day"
-                                    />
-                                    <UsageBar
-                                        label="Document Writes"
-                                        value={fs.writes ?? 0}
-                                        limit={fs.limits.writesPerDay}
-                                        valueText={formatCount(fs.writes)}
-                                        limitText="20K / day"
-                                    />
-                                    <UsageBar
-                                        label="Document Deletes"
-                                        value={fs.deletes ?? 0}
-                                        limit={fs.limits.deletesPerDay}
-                                        valueText={formatCount(fs.deletes)}
-                                        limitText="20K / day"
-                                    />
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                                            <p className="text-[11px] font-medium text-slate-500">
+                                                Pages Online
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold tabular-nums text-slate-900">
+                                                {siteHealth.summary.pagesUp} /{" "}
+                                                {siteHealth.summary.pagesTotal}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                                            <p className="text-[11px] font-medium text-slate-500">
+                                                Avg Response
+                                            </p>
+                                            <p
+                                                className={`mt-1 text-sm font-bold tabular-nums ${getLatencyClass(
+                                                    siteHealth.summary.avgLatencyMs
+                                                )}`}
+                                            >
+                                                {formatMs(siteHealth.summary.avgLatencyMs)}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                                            <p className="text-[11px] font-medium text-slate-500">
+                                                Database
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold tabular-nums text-emerald-700">
+                                                {formatMs(siteHealth.services?.firestore?.latencyMs)}
+                                            </p>
+                                        </div>
+                                    </div>
 
-                                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-                                        <span className="text-xs font-medium text-slate-600">
-                                            Firestore API Requests (24h)
+                                    <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/50">
+                                        {siteHealth.pages.map((page) => (
+                                            <li
+                                                key={page.path}
+                                                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
+                                            >
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`h-2 w-2 shrink-0 rounded-full ${page.ok
+                                                            ? "bg-emerald-500"
+                                                            : "bg-red-500"
+                                                            }`}
+                                                    />
+                                                    <span className="truncate font-semibold text-slate-800">
+                                                        {page.label}
+                                                    </span>
+                                                    <span className="hidden truncate font-mono text-[11px] text-slate-400 sm:inline">
+                                                        {page.path}
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 tabular-nums">
+                                                    {page.cache && (
+                                                        <span
+                                                            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${getCacheBadgeClass(
+                                                                page.cache
+                                                            )}`}
+                                                        >
+                                                            {page.cache}
+                                                        </span>
+                                                    )}
+                                                    <span
+                                                        className={`font-semibold ${page.ok
+                                                            ? "text-emerald-700"
+                                                            : "text-red-600"
+                                                            }`}
+                                                    >
+                                                        {page.ok ? page.status : page.error}
+                                                    </span>
+                                                    <span className="w-14 text-right text-slate-500">
+                                                        {formatMs(page.latencyMs)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                                        <span className="truncate">
+                                            URL:{" "}
+                                            <span className="font-medium text-slate-700">
+                                                {siteHealth.siteUrl}
+                                            </span>
                                         </span>
-                                        <span className="text-sm font-bold tabular-nums text-slate-900">
-                                            {formatCount(fs.requests)}
+                                        <span
+                                            className={`font-semibold ${siteHealth.services?.siteUrlConfigured
+                                                ? "text-emerald-700"
+                                                : "text-amber-700"
+                                                }`}
+                                        >
+                                            {siteHealth.services?.siteUrlConfigured
+                                                ? "NEXT_PUBLIC_SITE_URL set"
+                                                : "Using fallback origin"}
                                         </span>
                                     </div>
-                                    <p className="text-[11px] text-slate-500">
-                                        Official daily Firestore quotas reset around midnight
-                                        Pacific Time.
-                                    </p>
                                 </div>
                             ) : (
                                 <p className="mt-4 text-xs text-slate-500">
-                                    No Firestore usage data yet.
+                                    No site health data yet.
                                 </p>
                             )}
                         </div>
