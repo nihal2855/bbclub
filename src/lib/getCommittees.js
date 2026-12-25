@@ -50,6 +50,7 @@ export async function getCommittees() {
         const res = await fetch(endpoint, {
             // Cache indefinitely until /api/revalidate-committee clears it
             cache: "force-cache",
+            next: { tags: ["committees"] },
         });
 
         if (!res.ok) {
