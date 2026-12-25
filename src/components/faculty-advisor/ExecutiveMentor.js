@@ -34,7 +34,11 @@ async function getFacultyAdvisors() {
 
     try {
         const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/facultyAdvisors/main`;
-        const res = await fetch(url, { cache: "force-cache" });
+        const res = await fetch(url, {
+            // Cache indefinitely until the advisors revalidate route clears it
+            cache: "force-cache",
+            next: { tags: ["faculty-advisors"] },
+        });
 
         if (res.status === 404) return [];
         if (!res.ok) {

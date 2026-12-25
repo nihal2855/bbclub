@@ -33,7 +33,11 @@ async function getPermanentMembers() {
 
     try {
         const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/permanentMembers/main`;
-        const res = await fetch(url, { cache: "force-cache" });
+        const res = await fetch(url, {
+            // Cache indefinitely until the permanent members revalidate route clears it
+            cache: "force-cache",
+            next: { tags: ["permanent-members"] },
+        });
 
         if (res.status === 404) return [];
         if (!res.ok) {
