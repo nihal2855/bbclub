@@ -51,13 +51,6 @@ export default function AboutStatsCta() {
                                     aria-hidden="true"
                                 />
                             </Link>
-
-                            <Link
-                                href="/activities"
-                                className="inline-flex items-center justify-center rounded-full border-2 border-slate-200 bg-white px-6 py-2.5 text-sm font-semibold text-slate-700 transition-colors duration-200 hover:border-[#0d4a85] hover:text-[#0d4a85] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d4a85] focus-visible:ring-offset-2 sm:text-base"
-                            >
-                                Explore Activities
-                            </Link>
                         </div>
                     </div>
                 </div>

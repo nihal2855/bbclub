@@ -34,7 +34,7 @@ export default function AboutUs() {
     return (
         <section
             id="about"
-            className="relative overflow-hidden bg-slate-50/80 py-20 lg:py-28"
+            className="relative overflow-hidden bg-slate-50 py-20 lg:py-28"
         >
             {/* Subtle section dividers matching ClubStats and Footer */}
             <div
@@ -113,7 +113,7 @@ export default function AboutUs() {
 
                         <div className="mt-9">
                             <Link
-                                href="/membership"
+                                href="/about-us"
                                 className="group relative isolate inline-flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full border-2 border-[#0d4a85] bg-[#0d4a85] py-1 pl-5 pr-1.5 text-base font-semibold text-white transition-colors duration-500 hover:text-[#0d4a85] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d4a85] focus-visible:ring-offset-2 before:absolute before:-inset-[2px] before:-z-10 before:-translate-x-full before:bg-white before:transition-transform before:duration-500 hover:before:translate-x-0 motion-reduce:before:transition-none"
                             >
                                 More About Us
@@ -162,7 +162,7 @@ export default function AboutUs() {
                                     </div>
                                     <div>
                                         <p className="text-xl font-bold leading-none tabular-nums text-[#0d4a85]">
-                                            2018
+                                            2015
                                         </p>
                                         <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                                             Established
